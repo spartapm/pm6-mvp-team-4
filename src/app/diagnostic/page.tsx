@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRun } from "@/lib/RunContext";
-import { QUESTIONS } from "@/lib/questions";
+import { getQuestions } from "@/lib/questions";
 import { SCORE_LABELS } from "@/lib/types";
 import { StepIndicator } from "@/components/StepIndicator";
 import { BottomBar, Card, NextButton, SecondaryButton } from "@/components/ui";
@@ -34,7 +34,7 @@ export default function DiagnosticPage() {
   const toast = useToast();
 
   const [sub, setSub] = useState<Sub>("self");
-  const [selfScores, setSelfScores] = useState<number[]>(Array(7).fill(0));
+  const [selfScores, setSelfScores] = useState<number[]>([]);
   const [goalScores, setGoalScores] = useState<number[]>(Array(5).fill(0));
   const [styleChoices, setStyleChoices] = useState<number[]>(Array(3).fill(-1));
 
@@ -44,15 +44,23 @@ export default function DiagnosticPage() {
     }
   }, [ready, run.company, run.employee, router]);
 
+  // 자가진단 문항 수는 직무·연차(데이터셋)에 따라 달라지므로 동적으로 초기화
+  useEffect(() => {
+    if (ready && run.employee) {
+      const n = getQuestions(run.employee.jobRole, run.employee.careerLevel).self.length;
+      setSelfScores((prev) => (prev.length === n ? prev : Array(n).fill(0)));
+    }
+  }, [ready, run.employee]);
+
   if (!ready || !run.employee) {
     return <StepIndicator current={2} />;
   }
 
-  const qs = QUESTIONS[run.employee.jobRole];
+  const qs = getQuestions(run.employee.jobRole, run.employee.careerLevel);
   const subIndex = ORDER.indexOf(sub);
   const accent = ACCENT[sub];
 
-  const selfDone = selfScores.every((s) => s > 0);
+  const selfDone = selfScores.length > 0 && selfScores.every((s) => s > 0);
   const goalDone = goalScores.every((s) => s > 0);
   const styleDone = styleChoices.every((c) => c >= 0);
   const currentDone = sub === "self" ? selfDone : sub === "goal" ? goalDone : styleDone;
@@ -94,14 +102,14 @@ export default function DiagnosticPage() {
         <Card className="animate-fade-up">
           <h1 className="text-xl font-bold">사전 진단</h1>
           <p className="mt-1 text-sm text-sub">
-            {run.employee.jobRole === "pm" ? "PM/PO" : run.employee.jobRole === "dev" ? "개발자" : "디자이너"} 맞춤 15문항 · AI가 커리큘럼 설계에 활용합니다
+            {run.employee.jobRole === "pm" ? "PM/PO" : run.employee.jobRole === "dev" ? "개발자" : "디자이너"} 맞춤 {qs.self.length + qs.goal.length + qs.style.length}문항 · AI가 커리큘럼 설계에 활용합니다
           </p>
 
           {/* 3섹션 진행 요약 */}
           <div className="mt-5 grid grid-cols-3 gap-2">
             {ORDER.map((s) => {
               const a = ACCENT[s];
-              const total = s === "self" ? 7 : s === "goal" ? 5 : 3;
+              const total = s === "self" ? qs.self.length : s === "goal" ? qs.goal.length : qs.style.length;
               const done =
                 s === "self"
                   ? completedCount(selfScores, 1)
@@ -119,11 +127,11 @@ export default function DiagnosticPage() {
                   <p className={`text-xs font-semibold ${s === sub ? a.text : "text-sub"}`}>
                     {SUB_TITLE[s]}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted">{SUB_DESC[s]}</p>
+                  <p className="mt-0.5 text-base text-muted">{SUB_DESC[s]}</p>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
                     <div className={`h-full ${a.bar}`} style={{ width: `${(done / total) * 100}%` }} />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted">{done}/{total} 완료</p>
+                  <p className="mt-1 text-base text-muted">{done}/{total} 완료</p>
                 </div>
               );
             })}
@@ -133,7 +141,7 @@ export default function DiagnosticPage() {
           <p className={`mt-5 text-sm font-semibold ${accent.text}`}>
             ● 사전 진단 {subIndex + 1}/3 — {SUB_TITLE[sub]}
             <span className="ml-1 font-normal text-muted">
-              ({sub === "self" ? "7문항" : sub === "goal" ? "5문항" : "3문항"})
+              ({sub === "self" ? qs.self.length : sub === "goal" ? qs.goal.length : qs.style.length}문항)
             </span>
           </p>
 
@@ -238,7 +246,7 @@ function ScaleQuestion({
               ].join(" ")}
             >
               <div className="text-sm font-bold">{score}점</div>
-              <div className="mt-0.5 text-[10px] leading-tight text-muted">{label}</div>
+              <div className="mt-0.5 text-base leading-tight text-muted">{label}</div>
             </button>
           );
         })}

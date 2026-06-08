@@ -12,7 +12,7 @@ const config: Config = {
         line: "#2a2a3a", // 보더
         ink: "#f3f4f8", // 기본 텍스트
         sub: "#9aa0b4", // 보조 텍스트
-        muted: "#6b7186", // 더 흐린 텍스트
+        muted: "#ffffff", // 더 흐린 텍스트 (QA: rgb(107,113,134) → 흰색)
         // 브랜드/상태
         brand: "#7c5cff", // 보라 Primary
         brandSoft: "#2a2150",
@@ -31,6 +31,16 @@ const config: Config = {
           "Roboto",
           "sans-serif",
         ],
+      },
+      // QA: 16px 미만 텍스트는 모두 16px로. xs/sm/base 를 16px로 통일.
+      fontSize: {
+        xs: ["16px", { lineHeight: "1.5" }],
+        sm: ["16px", { lineHeight: "1.5" }],
+        base: ["16px", { lineHeight: "1.6" }],
+        lg: ["18px", { lineHeight: "1.6" }],
+        xl: ["20px", { lineHeight: "1.5" }],
+        "2xl": ["24px", { lineHeight: "1.4" }],
+        "3xl": ["30px", { lineHeight: "1.3" }],
       },
       boxShadow: {
         card: "0 1px 2px rgba(0,0,0,0.4), 0 8px 24px rgba(0,0,0,0.25)",

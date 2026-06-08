@@ -14,7 +14,7 @@ export function StepIndicator({ current }: { current: number }) {
         </span>
         <div className="leading-tight">
           <p className="text-sm font-bold">SproutSquad</p>
-          <p className="text-[11px] text-muted">떡잎방범대 · AI-Powered B2B Learning Curator</p>
+          <p className="text-base text-muted">떡잎방범대 · AI-Powered B2B Learning Curator</p>
         </div>
       </div>
 
@@ -40,7 +40,7 @@ export function StepIndicator({ current }: { current: number }) {
                 </span>
                 <span
                   className={[
-                    "whitespace-nowrap text-[10px]",
+                    "whitespace-nowrap text-base",
                     active ? "text-ink font-semibold" : "text-muted",
                   ].join(" ")}
                 >

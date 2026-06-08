@@ -148,12 +148,12 @@ function LectureCard({ index, item }: { index: number; item: CurriculumItem }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-bold">{item.title}</h3>
-          <span className="rounded-md bg-surface2 px-2 py-0.5 text-[11px] text-sub">{item.category}</span>
-          <span className="rounded-md bg-surface2 px-2 py-0.5 text-[11px] text-sub">
+          <span className="rounded-md bg-surface2 px-2 py-0.5 text-base text-sub">{item.category}</span>
+          <span className="rounded-md bg-surface2 px-2 py-0.5 text-base text-sub">
             {LEVEL_LABEL[item.level]}
           </span>
           {item.special && (
-            <span className="rounded-md bg-brandSoft px-2 py-0.5 text-[11px] font-medium text-brand">
+            <span className="rounded-md bg-brandSoft px-2 py-0.5 text-base font-medium text-brand">
               💡 몰랐던 스킬
             </span>
           )}

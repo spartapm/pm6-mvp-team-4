@@ -1,7 +1,8 @@
 // ---------- 도메인 타입 ----------
 
 export type JobRole = "pm" | "dev" | "design";
-export type CareerLevel = "junior" | "mid" | "senior";
+// 데이터셋 career_range 와 1:1 매핑 (UNDER_1_YEAR / YEARS_1_TO_3 / YEARS_3_TO_5 / OVER_5_YEARS)
+export type CareerLevel = "under1" | "y1to3" | "y3to5" | "over5";
 export type Focus = "hard" | "balanced" | "soft";
 export type Level = "intro" | "basic" | "inter" | "advanced";
 
@@ -24,7 +25,7 @@ export interface EmployeeInfo {
 
 // SCR-003 사전 진단 응답
 export interface Diagnostic {
-  selfScores: number[]; // 7문항 (1~5)
+  selfScores: number[]; // 자가진단: 직무·연차별 데이터셋 강좌 수만큼 (1~5)
   goalScores: number[]; // 5문항 (1~5)
   styleChoices: number[]; // 3문항 (선택 인덱스)
 }
@@ -86,9 +87,10 @@ export const JOB_SUB: Record<JobRole, string> = {
 };
 
 export const CAREER_LABEL: Record<CareerLevel, string> = {
-  junior: "주니어 (1~3년)",
-  mid: "미드레벨 (4~7년)",
-  senior: "시니어 (8년 이상)",
+  under1: "1년 미만",
+  y1to3: "1~3년",
+  y3to5: "3~5년",
+  over5: "5년 이상",
 };
 
 export const FOCUS_LABEL: Record<Focus, string> = {

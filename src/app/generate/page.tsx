@@ -3,15 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRun } from "@/lib/RunContext";
-import { getLectures } from "@/lib/store";
+import { getCatalog } from "@/lib/dataset";
 import { buildFallback } from "@/lib/curriculum";
 import { StepIndicator } from "@/components/StepIndicator";
 import { Card, PrimaryButton, SecondaryButton } from "@/components/ui";
 import { CheckIcon, SproutIcon } from "@/components/icons";
 import type { CurriculumItem, SkillAnalysis } from "@/lib/types";
-
-// FALLBACK 카탈로그 (Supabase 미설정 시 사용)
-import { LOCAL_LECTURES } from "@/lib/localLectures";
 
 export default function GeneratePage() {
   const router = useRouter();
@@ -43,11 +40,8 @@ export default function GeneratePage() {
     setStepDone(1);
 
     try {
-      // 강의 카탈로그: Supabase 우선, 없으면 로컬
-      let lectures = await getLectures(run_.employee.jobRole);
-      if (lectures.length === 0) {
-        lectures = LOCAL_LECTURES.filter((l) => l.jobRole === run_.employee!.jobRole);
-      }
+      // 강의 카탈로그: 데이터셋(직무 + 연차)에서 후보 강좌만 사용
+      const lectures = getCatalog(run_.employee.jobRole, run_.employee.careerLevel);
 
       await tick(700);
       setStepDone(2);

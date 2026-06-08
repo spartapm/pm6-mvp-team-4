@@ -7,7 +7,6 @@ import type {
   Diagnostic,
   EmployeeInfo,
   Lecture,
-  Level,
   SkillAnalysis,
 } from "@/lib/types";
 
@@ -62,7 +61,11 @@ export async function POST(req: Request) {
     };
 
     const analysis = normalizeAnalysis(parsed.analysis);
-    const curriculum = normalizeCurriculum(parsed.curriculum, body.company.durationWeeks);
+    const curriculum = normalizeCurriculum(
+      parsed.curriculum,
+      body.company.durationWeeks,
+      body.lectures ?? []
+    );
 
     if (!curriculum.length) {
       return NextResponse.json({ error: "EMPTY" }, { status: 200 });
@@ -84,18 +87,51 @@ function normalizeAnalysis(a?: SkillAnalysis): SkillAnalysis {
   };
 }
 
-function normalizeCurriculum(c: CurriculumItem[] | undefined, weeks: number): CurriculumItem[] {
-  if (!Array.isArray(c)) return [];
-  const levels: Level[] = ["intro", "basic", "inter", "advanced"];
-  return c.slice(0, 3).map((item, i, all) => ({
-    title: String(item.title ?? "강의"),
-    category: String(item.category ?? ""),
-    level: levels.includes(item.level) ? item.level : "intro",
-    hours: Number(item.hours) || 8,
-    weekFrom: Number(item.weekFrom) || i * Math.ceil(weeks / 3) + 1,
-    weekTo: Number(item.weekTo) || Math.min(weeks, (i + 1) * Math.ceil(weeks / 3)),
-    summary: String(item.summary ?? ""),
-    special: Boolean(item.special) || i === all.length - 1,
+// AI 결과를 카탈로그(데이터셋)에 대조해 검증한다.
+// 카탈로그에 없는 강의는 버려서 "데이터셋 밖 강좌"가 등장하지 않도록 한다.
+// 강의 메타데이터(category/level/hours/summary)는 데이터셋 값을 신뢰 소스로 사용한다.
+function normalizeCurriculum(
+  c: CurriculumItem[] | undefined,
+  weeks: number,
+  catalog: Lecture[]
+): CurriculumItem[] {
+  if (!Array.isArray(c) || catalog.length === 0) return [];
+
+  const norm = (s: string) => s.replace(/\s+/g, "").toLowerCase();
+  const used = new Set<string>();
+  const picked: { lec: Lecture; special: boolean }[] = [];
+
+  for (const item of c) {
+    const title = String(item?.title ?? "");
+    if (!title) continue;
+    const match =
+      catalog.find((l) => l.title === title) ??
+      catalog.find((l) => norm(l.title) === norm(title)) ??
+      catalog.find((l) => norm(l.title).includes(norm(title)) || norm(title).includes(norm(l.title)));
+    if (!match || used.has(match.id)) continue;
+    used.add(match.id);
+    picked.push({ lec: match, special: Boolean(item?.special) });
+    if (picked.length === 3) break;
+  }
+
+  if (picked.length === 0) return [];
+
+  // 마지막 강의는 심화(special)로 표시 (명시 없을 때)
+  if (!picked.some((p) => p.special)) {
+    picked[picked.length - 1].special = true;
+  }
+
+  // 주차를 겹치지 않게 균등 배분
+  const span = Math.max(1, Math.ceil(weeks / picked.length));
+  return picked.map(({ lec, special }, i) => ({
+    title: lec.title,
+    category: lec.category,
+    level: lec.level,
+    hours: lec.hours,
+    weekFrom: i * span + 1,
+    weekTo: i === picked.length - 1 ? weeks : Math.min(weeks, (i + 1) * span),
+    summary: lec.summary,
+    special,
   }));
 }
 

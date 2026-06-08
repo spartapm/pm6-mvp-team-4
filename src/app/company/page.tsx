@@ -66,7 +66,7 @@ export default function CompanyPage() {
       <StepIndicator current={0} />
       <main className="flex-1 px-5 py-6">
         <Card className="animate-fade-up">
-          <span className="inline-block rounded-full bg-brandSoft px-2.5 py-1 text-[11px] font-semibold text-brand">
+          <span className="inline-block rounded-full bg-brandSoft px-2.5 py-1 text-base font-semibold text-brand">
             HRD 어드민 전용
           </span>
           <h1 className="mt-3 text-xl font-bold">기업 정보를 설정해주세요</h1>

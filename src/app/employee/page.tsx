@@ -32,7 +32,7 @@ export default function EmployeePage() {
   const { run, ready, update } = useRun();
 
   const [jobRole, setJobRole] = useState<JobRole | null>(null);
-  const [careerLevel, setCareerLevel] = useState<CareerLevel>("junior");
+  const [careerLevel, setCareerLevel] = useState<CareerLevel>("under1");
   const [goal, setGoal] = useState("");
   const [focus, setFocus] = useState<Focus>("balanced");
 
@@ -112,7 +112,7 @@ export default function EmployeePage() {
                 >
                   <div className="text-2xl">{JOB_EMOJI[r]}</div>
                   <div className="mt-1.5 text-sm font-semibold">{JOB_LABEL[r]}</div>
-                  <div className="mt-0.5 text-[11px] text-muted">{JOB_SUB[r]}</div>
+                  <div className="mt-0.5 text-base text-muted">{JOB_SUB[r]}</div>
                 </button>
               ))}
             </div>
@@ -161,7 +161,7 @@ export default function EmployeePage() {
                   ].join(" ")}
                 >
                   <div className="text-sm font-semibold">{FOCUS_LABEL[f]}</div>
-                  {FOCUS_HINT[f] && <div className="mt-0.5 text-[11px] text-muted">{FOCUS_HINT[f]}</div>}
+                  {FOCUS_HINT[f] && <div className="mt-0.5 text-base text-muted">{FOCUS_HINT[f]}</div>}
                 </button>
               ))}
             </div>

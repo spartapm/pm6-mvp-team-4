@@ -92,7 +92,7 @@ export default function ClassroomPage() {
             <p className="mt-1 text-sm text-ink">{company.okrSummary}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {analysis.order.map((t, i) => (
-                <span key={i} className="rounded-full bg-surface px-2.5 py-1 text-[11px] text-sub">
+                <span key={i} className="rounded-full bg-surface px-2.5 py-1 text-base text-sub">
                   {t}
                 </span>
               ))}
@@ -131,7 +131,7 @@ export default function ClassroomPage() {
               {LEVELS.map((lv, i) => (
                 <div key={lv} className="flex-1">
                   <div className={`h-1.5 rounded-full ${i <= levelIndex ? "bg-brand" : "bg-surface2"}`} />
-                  <p className={`mt-1 text-[10px] ${i === levelIndex ? "text-ink" : "text-muted"}`}>{lv}</p>
+                  <p className={`mt-1 text-base ${i === levelIndex ? "text-ink" : "text-muted"}`}>{lv}</p>
                 </div>
               ))}
             </div>
@@ -141,7 +141,7 @@ export default function ClassroomPage() {
           <Card className="mt-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold">팀원들 학습 현황</p>
-              <span className="rounded-full bg-brandSoft px-2.5 py-1 text-[11px] font-semibold text-brand">
+              <span className="rounded-full bg-brandSoft px-2.5 py-1 text-base font-semibold text-brand">
                 동일 직무 상위 {topPercent}%
               </span>
             </div>
@@ -199,8 +199,8 @@ function ClassLectureCard({
             <h3 className="text-sm font-bold">
               {index}. {item.title}
             </h3>
-            <span className="rounded-md bg-surface2 px-2 py-0.5 text-[11px] text-sub">{item.category}</span>
-            <span className="rounded-md bg-surface2 px-2 py-0.5 text-[11px] text-sub">{LEVEL_LABEL[item.level]}</span>
+            <span className="rounded-md bg-surface2 px-2 py-0.5 text-base text-sub">{item.category}</span>
+            <span className="rounded-md bg-surface2 px-2 py-0.5 text-base text-sub">{LEVEL_LABEL[item.level]}</span>
           </div>
           <p className="mt-1.5 text-xs text-muted">
             🕐 {item.hours}시간 · 📅 {item.weekFrom}~{item.weekTo}주차
@@ -231,9 +231,9 @@ function ClassLectureCard({
 function StatCard({ value, label, caption }: { value: string; label: string; caption: string }) {
   return (
     <div className="rounded-xl border border-line bg-surface2 p-3">
-      <p className="text-[11px] text-muted">{caption}</p>
+      <p className="text-base text-muted">{caption}</p>
       <p className="mt-1 text-lg font-extrabold">{value}</p>
-      <p className="text-[11px] text-sub">{label}</p>
+      <p className="text-base text-sub">{label}</p>
     </div>
   );
 }

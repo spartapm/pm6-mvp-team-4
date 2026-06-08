@@ -6,101 +6,64 @@ import type {
   SkillAnalysis,
 } from "./types";
 
-// 자가진단 점수 기반 규칙 매칭 (AI 실패 시 폴백 + AI 결과 보정용)
-// - 점수 낮은 영역(부족) → 앞 강의에 우선 배치
-// - 점수 높은 영역(강점) → 심화(뒤) 배치
-// - 업종/직무 기반 강의 1개를 "몰랐던 스킬"로 표시
+// 자가진단 점수 기반 규칙 매칭 (AI 실패/키없음 시 폴백).
+// 자가진단 문항은 카탈로그(데이터셋) 강좌의 학습목표와 동일 순서이므로
+// selfScores[i] ↔ lectures[i] 가 1:1로 대응한다.
+// - 점수 낮은 강좌(부족) → 1~2번에 우선 배치
+// - 점수 높은 강좌(강점) → 3번 심화(special)에 배치
 
 export function buildFallback(
-  employee: EmployeeInfo,
+  _employee: EmployeeInfo,
   diagnostic: Diagnostic,
   lectures: Lecture[],
   durationWeeks: number
 ): { analysis: SkillAnalysis; curriculum: CurriculumItem[] } {
-  const self = diagnostic.selfScores;
-  // 강점/약점 인덱스
-  const indexed = self.map((s, i) => ({ s, i }));
-  const strongIdx = indexed.filter((x) => x.s >= 4).map((x) => x.i);
-  const weakIdx = indexed.filter((x) => x.s <= 3).map((x) => x.i);
+  void _employee;
+  const scored = lectures.map((l, i) => ({
+    l,
+    score: diagnostic.selfScores[i] ?? 3,
+  }));
 
-  // 약점 우선 정렬된 강의: level intro/basic 먼저
-  const order: Record<string, number> = { intro: 0, basic: 1, inter: 2, advanced: 3 };
-  const sorted = [...lectures].sort((a, b) => order[a.level] - order[b.level]);
+  const asc = [...scored].sort((a, b) => a.score - b.score); // 약점 먼저
+  const desc = [...scored].sort((a, b) => b.score - a.score); // 강점 먼저
 
-  const picked = sorted.slice(0, 3);
-  // 마지막 강의를 "몰랐던 스킬"로 (도메인/심화)
-  const curriculum: CurriculumItem[] = [];
-  let week = 1;
-  picked.forEach((lec, i) => {
-    const span = Math.max(1, Math.round((durationWeeks / picked.length)));
-    const weekFrom = week;
-    const weekTo = i === picked.length - 1 ? durationWeeks : Math.min(durationWeeks, week + span - 1);
-    week = weekTo + 1;
-    curriculum.push({
-      title: lec.title,
-      category: lec.category,
-      level: lec.level,
-      hours: lec.hours,
-      weekFrom,
-      weekTo,
-      summary: lec.summary,
-      special: i === picked.length - 1,
-    });
-  });
-
-  const skillNames = lectures.map((l) => l.category);
-  const analysis: SkillAnalysis = {
-    strengths: strongIdx.slice(0, 3).map((i) => skillFromIndex(employee.jobRole, i)),
-    weaknesses: weakIdx.slice(0, 3).map((i) => skillFromIndex(employee.jobRole, i)),
-    hidden: [domainSkill(employee.jobRole)],
-    order: picked.map((p) => p.category),
+  const picked: Lecture[] = [];
+  const push = (lec?: Lecture) => {
+    if (lec && !picked.includes(lec)) picked.push(lec);
   };
-  // 빈 배열 방어
-  if (analysis.strengths.length === 0) analysis.strengths = [skillFromIndex(employee.jobRole, 1)];
-  if (analysis.weaknesses.length === 0) analysis.weaknesses = [skillFromIndex(employee.jobRole, 0)];
-  void skillNames;
+  // 1~2번: 가장 약한 2개
+  asc.slice(0, 2).forEach((x) => push(x.l));
+  // 3번: 가장 강한 강좌 (심화)
+  push(desc.find((x) => !picked.includes(x.l))?.l);
+  // 부족분 채우기
+  for (const x of scored) {
+    if (picked.length >= 3) break;
+    push(x.l);
+  }
+  const finalPicks = picked.slice(0, 3);
+
+  const span = Math.max(1, Math.round(durationWeeks / Math.max(finalPicks.length, 1)));
+  const curriculum: CurriculumItem[] = finalPicks.map((lec, i) => ({
+    title: lec.title,
+    category: lec.category,
+    level: lec.level,
+    hours: lec.hours,
+    weekFrom: i * span + 1,
+    weekTo: i === finalPicks.length - 1 ? durationWeeks : Math.min(durationWeeks, (i + 1) * span),
+    summary: lec.summary,
+    special: i === finalPicks.length - 1,
+  }));
+
+  const strengths = scored.filter((x) => x.score >= 4).map((x) => x.l.title).slice(0, 3);
+  const weaknesses = scored.filter((x) => x.score <= 3).map((x) => x.l.title).slice(0, 3);
+  const hiddenLec = desc.find((x) => !finalPicks.slice(0, 2).includes(x.l))?.l ?? finalPicks[finalPicks.length - 1];
+
+  const analysis: SkillAnalysis = {
+    strengths: strengths.length ? strengths : [finalPicks[0]?.title ?? "핵심 역량"],
+    weaknesses: weaknesses.length ? weaknesses : [finalPicks[0]?.title ?? "핵심 역량"],
+    hidden: hiddenLec ? [hiddenLec.title] : [],
+    order: curriculum.map((c) => c.category),
+  };
 
   return { analysis, curriculum };
-}
-
-function skillFromIndex(role: EmployeeInfo["jobRole"], i: number): string {
-  const map: Record<EmployeeInfo["jobRole"], string[]> = {
-    pm: [
-      "데이터 기반 의사결정",
-      "요구사항 정의·PRD",
-      "스프린트 운영",
-      "가설 검증",
-      "일정·리스크 관리",
-      "실험 설계(A/B)",
-      "도메인 이해",
-    ],
-    dev: [
-      "기능 설계·구현",
-      "API·DB 설계",
-      "협업 워크플로우",
-      "프론트엔드 구현",
-      "테스트·디버깅",
-      "배포·CI/CD",
-      "도메인 보안",
-    ],
-    design: [
-      "UX 리서치",
-      "UI 제작(Figma)",
-      "디자인 시스템",
-      "정보 구조 설계",
-      "데이터 기반 결정",
-      "프로토타이핑",
-      "도메인 UX",
-    ],
-  };
-  return map[role][i] ?? "핵심 역량";
-}
-
-function domainSkill(role: EmployeeInfo["jobRole"]): string {
-  const map: Record<EmployeeInfo["jobRole"], string> = {
-    pm: "핀테크 규제 리터러시",
-    dev: "금융 보안·정합성",
-    design: "금융 신뢰 UX",
-  };
-  return map[role];
 }
