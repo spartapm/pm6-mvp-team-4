@@ -21,7 +21,7 @@ export function buildPrompt(input: {
     .map((q, i) => `- Q${i + 1}: ${q} → ${diagnostic.selfScores[i] ?? 0}점`)
     .join("\n");
   const goalLines = qs.goal
-    .map((q, i) => `- ${q} → ${diagnostic.goalScores[i] ?? 0}점`)
+    .map((q, i) => `- ${q.q} → ${q.options[diagnostic.goalScores[i]] ?? "-"}`)
     .join("\n");
   const styleLines = qs.style
     .map((s, i) => `- ${s.q} → ${s.options[diagnostic.styleChoices[i]] ?? "-"}`)
@@ -48,7 +48,7 @@ export function buildPrompt(input: {
 ## 자가진단 응답 (SELF_ASSESSMENT, 5점 척도)
 ${selfLines}
 
-## 학습목표 응답 (LEARNING_GOAL, 5점 척도)
+## 학습목표 응답 (LEARNING_GOAL, 객관식)
 ${goalLines}
 
 ## 학습성향 응답 (LEARNING_STYLE)

@@ -26,7 +26,7 @@ export interface EmployeeInfo {
 // SCR-003 사전 진단 응답
 export interface Diagnostic {
   selfScores: number[]; // 자가진단: 직무·연차별 데이터셋 강좌 수만큼 (1~5)
-  goalScores: number[]; // 5문항 (1~5)
+  goalScores: number[]; // 학습목표 선택 인덱스
   styleChoices: number[]; // 3문항 (선택 인덱스)
 }
 

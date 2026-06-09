@@ -35,8 +35,8 @@ export default function DiagnosticPage() {
 
   const [sub, setSub] = useState<Sub>("self");
   const [selfScores, setSelfScores] = useState<number[]>([]);
-  const [goalScores, setGoalScores] = useState<number[]>(Array(5).fill(0));
-  const [styleChoices, setStyleChoices] = useState<number[]>(Array(3).fill(-1));
+  const [goalScores, setGoalScores] = useState<number[]>([]);
+  const [styleChoices, setStyleChoices] = useState<number[]>([]);
 
   useEffect(() => {
     if (ready && (!run.company || !run.employee)) {
@@ -47,8 +47,13 @@ export default function DiagnosticPage() {
   // 자가진단 문항 수는 직무·연차(데이터셋)에 따라 달라지므로 동적으로 초기화
   useEffect(() => {
     if (ready && run.employee) {
-      const n = getQuestions(run.employee.jobRole, run.employee.careerLevel).self.length;
-      setSelfScores((prev) => (prev.length === n ? prev : Array(n).fill(0)));
+      const questions = getQuestions(run.employee.jobRole, run.employee.careerLevel);
+      const selfCount = questions.self.length;
+      const goalCount = questions.goal.length;
+      const styleCount = questions.style.length;
+      setSelfScores((prev) => (prev.length === selfCount ? prev : Array(selfCount).fill(0)));
+      setGoalScores((prev) => (prev.length === goalCount ? prev : Array(goalCount).fill(-1)));
+      setStyleChoices((prev) => (prev.length === styleCount ? prev : Array(styleCount).fill(-1)));
     }
   }, [ready, run.employee]);
 
@@ -61,7 +66,7 @@ export default function DiagnosticPage() {
   const accent = ACCENT[sub];
 
   const selfDone = selfScores.length > 0 && selfScores.every((s) => s > 0);
-  const goalDone = goalScores.every((s) => s > 0);
+  const goalDone = goalScores.every((s) => s >= 0);
   const styleDone = styleChoices.every((c) => c >= 0);
   const currentDone = sub === "self" ? selfDone : sub === "goal" ? goalDone : styleDone;
 
@@ -114,7 +119,7 @@ export default function DiagnosticPage() {
                 s === "self"
                   ? completedCount(selfScores, 1)
                   : s === "goal"
-                  ? completedCount(goalScores, 1)
+                  ? goalScores.filter((v) => v >= 0).length
                   : styleChoices.filter((c) => c >= 0).length;
               return (
                 <div
@@ -162,12 +167,12 @@ export default function DiagnosticPage() {
               ))}
             {sub === "goal" &&
               qs.goal.map((q, i) => (
-                <ScaleQuestion
+                <ChoiceQuestion
                   key={i}
                   index={i + 1}
-                  question={q}
+                  question={q.q}
+                  options={q.options}
                   value={goalScores[i]}
-                  accent={accent}
                   onChange={(v) =>
                     setGoalScores((prev) => prev.map((p, idx) => (idx === i ? v : p)))
                   }
