@@ -20,5 +20,13 @@ export interface QuestionSet {
 
 // 직무 + 연차에 맞춘 문항 세트 (자가진단은 데이터셋에서 생성)
 export function getQuestions(job: JobRole, career: CareerLevel): QuestionSet {
-  return QUESTION_BANK[job][career];
+  const byJob = QUESTION_BANK[job as keyof typeof QUESTION_BANK];
+  const byCareer = byJob?.[career as keyof typeof byJob];
+  if (byCareer) return byCareer;
+  // 일부 기기에서 오래된 localStorage 값으로 job/career 가 깨져도 위저드가 죽지 않게 기본값으로 복구
+  console.warn("[questions] invalid job/career, fallback to dev-under1", {
+    job,
+    career,
+  });
+  return QUESTION_BANK.dev.under1;
 }

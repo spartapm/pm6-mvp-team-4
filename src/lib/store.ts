@@ -13,13 +13,31 @@ import type {
 
 // 인증이 없으므로 run id 를 localStorage 로 보관한다.
 const RUN_KEY = "sproutsquad.run";
+let runsSyncDisabled = false;
+let runsSchemaWarned = false;
+
+const VALID_JOB = new Set(["pm", "dev", "design"]);
+const VALID_CAREER = new Set(["under1", "y1to3", "y3to5", "over5"]);
+const VALID_FOCUS = new Set(["hard", "balanced", "soft"]);
+
+function sanitizeRun(raw: RunState): RunState {
+  const next: RunState = { ...raw };
+  if (next.employee) {
+    const e = { ...next.employee };
+    if (!VALID_JOB.has(String(e.jobRole))) e.jobRole = "dev";
+    if (!VALID_CAREER.has(String(e.careerLevel))) e.careerLevel = "under1";
+    if (!VALID_FOCUS.has(String(e.focus))) e.focus = "balanced";
+    next.employee = e;
+  }
+  return next;
+}
 
 export function loadLocalRun(): RunState | null {
   if (typeof window === "undefined") return null;
   const raw = window.localStorage.getItem(RUN_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as RunState;
+    return sanitizeRun(JSON.parse(raw) as RunState);
   } catch {
     return null;
   }
@@ -61,7 +79,7 @@ function toRow(state: RunState) {
 
 // run 생성 또는 업데이트 → run id 반환
 export async function syncRun(state: RunState): Promise<string | null> {
-  if (!hasSupabase) return state.id;
+  if (!hasSupabase || runsSyncDisabled) return state.id;
   try {
     if (state.id) {
       const { error } = await supabase.from("runs").update(toRow(state)).eq("id", state.id);
@@ -76,6 +94,17 @@ export async function syncRun(state: RunState): Promise<string | null> {
     if (error || !data) throw error ?? new Error("insert run failed");
     return data.id as string;
   } catch (e) {
+    const code = (e as { code?: string } | null)?.code;
+    if (code === "PGRST205") {
+      runsSyncDisabled = true;
+      if (!runsSchemaWarned) {
+        runsSchemaWarned = true;
+        console.warn(
+          "[runs] public.runs 테이블이 없어 원격 동기화를 중지하고 로컬 모드로 계속 진행합니다."
+        );
+      }
+      return state.id;
+    }
     console.warn("[runs] sync 실패, 로컬로만 진행합니다.", e);
     return state.id;
   }
